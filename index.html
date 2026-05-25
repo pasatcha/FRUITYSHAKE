@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌺 FRUITY SHAKE - Hawaiian Fruit Bar</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #1a0a2e; font-family: 'Georgia', serif; }
+  #canvas { display: block; }
+
+  /* HUD */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none; z-index: 10;
+  }
+
+  /* Title Banner */
+  #title-banner {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, #FF6B35, #FF8C42, #FFD166);
+    border: 3px solid #fff;
+    border-radius: 20px; padding: 10px 30px;
+    box-shadow: 0 0 30px rgba(255,107,53,0.8), inset 0 0 20px rgba(255,255,255,0.2);
+    text-align: center; pointer-events: none;
+    animation: bannerPulse 3s ease-in-out infinite;
+  }
+  #title-banner h1 {
+    font-size: 2em; font-weight: 900; letter-spacing: 4px;
+    color: #fff; text-shadow: 2px 2px 0 #c0392b, 0 0 20px rgba(255,209,102,0.9);
+  }
+  #title-banner p {
+    font-size: 0.75em; color: #ffe; letter-spacing: 2px; margin-top: 2px;
+  }
+  @keyframes bannerPulse {
+    0%,100% { box-shadow: 0 0 30px rgba(255,107,53,0.8); }
+    50% { box-shadow: 0 0 50px rgba(255,107,53,1), 0 0 80px rgba(255,209,102,0.5); }
+  }
+
+  /* Controls */
+  #controls {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; align-items: center;
+    background: rgba(0,0,0,0.6); border-radius: 15px;
+    padding: 10px 20px; border: 1px solid rgba(255,255,255,0.2);
+    pointer-events: none;
+  }
+  .ctrl-key {
+    background: linear-gradient(180deg, #444, #222);
+    border: 1px solid #666; border-radius: 6px;
+    color: #fff; font-size: 0.75em; padding: 4px 8px;
+    box-shadow: 0 2px 0 #000;
+  }
+  #controls span { color: #aaa; font-size: 0.75em; }
+
+  /* Crosshair */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 20px; height: 20px; pointer-events: none;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.7);
+  }
+  #crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+  #crosshair::after { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+
+  /* Upload Panel */
+  #upload-panel {
+    position: fixed; right: 20px; top: 50%; transform: translateY(-50%);
+    background: linear-gradient(160deg, rgba(255,107,53,0.95), rgba(255,140,66,0.95));
+    border: 3px solid #FFD166; border-radius: 20px;
+    padding: 20px; width: 220px;
+    box-shadow: 0 0 30px rgba(255,107,53,0.5);
+    pointer-events: all;
+  }
+  #upload-panel h3 {
+    color: #fff; text-align: center; font-size: 1em; margin-bottom: 15px;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    letter-spacing: 1px;
+  }
+  .upload-zone {
+    border: 2px dashed rgba(255,255,255,0.7);
+    border-radius: 12px; padding: 15px; text-align: center;
+    cursor: pointer; transition: all 0.3s; margin-bottom: 10px;
+    background: rgba(255,255,255,0.1);
+  }
+  .upload-zone:hover { background: rgba(255,255,255,0.25); border-color: #fff; }
+  .upload-zone .icon { font-size: 2em; display: block; margin-bottom: 5px; }
+  .upload-zone p { color: #fff; font-size: 0.75em; line-height: 1.4; }
+  .upload-zone input { display: none; }
+  .preview-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px;
+  }
+  .preview-img {
+    width: 100%; aspect-ratio: 1; object-fit: cover;
+    border-radius: 8px; border: 2px solid rgba(255,255,255,0.5);
+    cursor: pointer; transition: transform 0.2s;
+  }
+  .preview-img:hover { transform: scale(1.05); }
+  .upload-btn {
+    width: 100%; margin-top: 8px; padding: 8px;
+    background: linear-gradient(135deg, #FFD166, #FF8C42);
+    border: none; border-radius: 10px; color: #fff;
+    font-weight: bold; cursor: pointer; font-size: 0.85em;
+    transition: all 0.2s; letter-spacing: 1px;
+  }
+  .upload-btn:hover { transform: scale(1.03); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+
+  /* Info popup */
+  #info-popup {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    background: linear-gradient(135deg, rgba(255,107,53,0.98), rgba(255,60,80,0.98));
+    border: 3px solid #FFD166; border-radius: 20px; padding: 25px;
+    max-width: 300px; text-align: center; display: none; z-index: 100;
+    box-shadow: 0 0 60px rgba(255,107,53,0.8);
+    pointer-events: all;
+  }
+  #info-popup h2 { color: #fff; font-size: 1.4em; margin-bottom: 10px; }
+  #info-popup p { color: rgba(255,255,255,0.9); font-size: 0.85em; line-height: 1.6; }
+  #info-popup .price { color: #FFD166; font-size: 1.3em; font-weight: bold; margin: 10px 0; }
+  #info-popup .close-btn {
+    margin-top: 15px; padding: 8px 25px;
+    background: #FFD166; border: none; border-radius: 10px;
+    font-weight: bold; cursor: pointer; font-size: 0.9em;
+  }
+
+  /* Minimap */
+  #minimap {
+    position: fixed; left: 20px; bottom: 20px;
+    width: 120px; height: 120px;
+    background: rgba(0,0,0,0.7); border-radius: 12px;
+    border: 2px solid rgba(255,209,102,0.5);
+    overflow: hidden;
+  }
+  #minimap canvas { width: 100%; height: 100%; }
+
+  /* Loading */
+  #loading {
+    position: fixed; inset: 0; background: #1a0a2e;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 1000; transition: opacity 1s;
+  }
+  #loading h2 { color: #FFD166; font-size: 2.5em; margin-bottom: 20px; text-shadow: 0 0 30px rgba(255,209,102,0.8); }
+  #loading p { color: #FF8C42; font-size: 1em; letter-spacing: 3px; animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .fruit-spinner { font-size: 4em; animation: spin 2s linear infinite; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="fruit-spinner">🍍</div>
+  <h2>🌺 FRUITY SHAKE 🌺</h2>
+  <p>LOADING ALOHA PARADISE...</p>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+  <div id="title-banner">
+    <h1>🌺 FRUITY SHAKE 🌺</h1>
+    <p>🍍 FRESH FRUITS & SMOOTHIES • HAWAII STYLE 🌊</p>
+  </div>
+  <div id="crosshair"></div>
+  <div id="controls">
+    <span class="ctrl-key">W A S D</span><span>เดิน</span>
+    <span class="ctrl-key">Mouse</span><span>มอง</span>
+    <span class="ctrl-key">Click</span><span>โต้ตอบ</span>
+    <span class="ctrl-key">E</span><span>ข้อมูล</span>
+  </div>
+</div>
+
+<!-- Upload Panel -->
+<div id="upload-panel">
+  <h3>📸 อัปโหลดรูปภาพ</h3>
+  <div class="upload-zone" onclick="document.getElementById('fileInput1').click()">
+    <span class="icon">🖼️</span>
+    <p>คลิกเพื่ออัปโหลดรูปภาพ<br>ติดตั้งบนผนังร้าน</p>
+    <input type="file" id="fileInput1" accept="image/*" onchange="uploadImage(this, 0)">
+  </div>
+  <div class="upload-zone" onclick="document.getElementById('fileInput2').click()">
+    <span class="icon">🏷️</span>
+    <p>อัปโหลดโลโก้ / เมนู<br>แสดงที่เคาน์เตอร์</p>
+    <input type="file" id="fileInput2" accept="image/*" onchange="uploadImage(this, 1)">
+  </div>
+  <div class="preview-grid" id="previewGrid"></div>
+  <p style="color:rgba(255,255,255,0.7);font-size:0.7em;text-align:center;margin-top:8px;">
+    รูปภาพจะปรากฏในร้านค้า 3D
+  </p>
+</div>
+
+<!-- Info popup -->
+<div id="info-popup">
+  <h2 id="popup-title">🍹 Mango Smoothie</h2>
+  <p id="popup-desc">สมูทตี้มะม่วงสดจากฮาวาย</p>
+  <div class="price" id="popup-price">฿ 89</div>
+  <button class="close-btn" onclick="closePopup()">✕ ปิด</button>
+</div>
+
+<!-- Minimap -->
+<div id="minimap"><canvas id="minimapCanvas" width="120" height="120"></canvas></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// FRUITY SHAKE 3D ENVIRONMENT
+// ============================================================
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas'), antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+
+// Fog
+scene.fog = new THREE.Fog(0x87CEEB, 15, 60);
+
+// Camera start
+camera.position.set(0, 1.7, 8);
+
+// ---- TEXTURE HELPERS ----
+function makeTexture(fn, w=512, h=512) {
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  const ctx = c.getContext('2d'); fn(ctx, w, h);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+
+// ---- TEXTURES ----
+const floorTex = makeTexture((ctx,w,h)=>{
+  // Tropical wood floor
+  const grad = ctx.createLinearGradient(0,0,w,0);
+  grad.addColorStop(0,'#8B5E3C'); grad.addColorStop(0.5,'#A0714F'); grad.addColorStop(1,'#8B5E3C');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
+  // planks
+  for(let i=0;i<h;i+=64){
+    ctx.fillStyle=`rgba(0,0,0,${0.08+Math.random()*0.05})`;
+    ctx.fillRect(0,i,w,2);
+    // grain
+    for(let j=0;j<40;j++){
+      ctx.strokeStyle=`rgba(0,0,0,${0.03+Math.random()*0.03})`;
+      ctx.lineWidth=0.5; ctx.beginPath();
+      const x=Math.random()*w; ctx.moveTo(x,i); ctx.lineTo(x+Math.random()*60-30,i+64);
+      ctx.stroke();
+    }
+  }
+});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping; floorTex.repeat.set(6,6);
+
+const wallTex = makeTexture((ctx,w,h)=>{
+  // Bright tropical wall
+  ctx.fillStyle='#FFF5E1'; ctx.fillRect(0,0,w,h);
+  // Horizontal stripe pattern
+  const colors=['#FF6B35','#FF8C42','#FFD166','#06D6A0','#118AB2'];
+  for(let i=0;i<10;i++){
+    ctx.fillStyle=colors[i%colors.length]+'44';
+    ctx.fillRect(0,i*h/10,w,h/10);
+  }
+  // Hibiscus pattern dots
+  for(let k=0;k<30;k++){
+    const x=Math.random()*w, y=Math.random()*h;
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle=colors[k%colors.length]+'88'; ctx.fill();
+  }
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping; wallTex.repeat.set(3,2);
+
+const ceilingTex = makeTexture((ctx,w,h)=>{
+  // Sky blue ceiling with palm leaves
+  const grad=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+  grad.addColorStop(0,'#87CEEB'); grad.addColorStop(1,'#5BA3C9');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
+  // sun glow
+  ctx.beginPath(); ctx.arc(w*0.3,h*0.2,60,0,Math.PI*2);
+  const sg=ctx.createRadialGradient(w*0.3,h*0.2,0,w*0.3,h*0.2,60);
+  sg.addColorStop(0,'rgba(255,255,200,0.8)'); sg.addColorStop(1,'rgba(255,255,200,0)');
+  ctx.fillStyle=sg; ctx.fill();
+});
+
+const counterTex = makeTexture((ctx,w,h)=>{
+  ctx.fillStyle='#2C1810'; ctx.fillRect(0,0,w,h);
+  // Dark tropical wood
+  for(let i=0;i<20;i++){
+    ctx.strokeStyle=`rgba(180,120,60,${0.1+Math.random()*0.1})`;
+    ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(0,Math.random()*h); ctx.lineTo(w,Math.random()*h); ctx.stroke();
+  }
+  // top surface shine
+  ctx.fillStyle='rgba(255,255,255,0.05)';
+  ctx.fillRect(0,0,w,h*0.3);
+});
+
+const menuBoardTex = makeTexture((ctx,w,h)=>{
+  // Chalkboard style
+  ctx.fillStyle='#1a3a2a'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#5a8a6a'; ctx.lineWidth=8; ctx.strokeRect(10,10,w-20,h-20);
+  ctx.fillStyle='#fff'; ctx.textAlign='center';
+  ctx.font='bold 40px Georgia'; ctx.fillText('🌺 MENU 🌺',w/2,60);
+  ctx.font='bold 24px Georgia'; ctx.fillStyle='#FFD166';
+  const items=[
+    ['🥭 Mango Shake','฿ 79'],['🍓 Strawberry','฿ 89'],['🍍 Pineapple','฿ 85'],
+    ['🥝 Kiwi Blend','฿ 95'],['🫐 Blueberry','฿ 99'],['🍇 Grape','฿ 89'],
+    ['🥑 Avocado','฿ 109'],['🍑 Peach','฿ 85'],
+  ];
+  items.forEach(([n,p],i)=>{
+    const row=Math.floor(i/2), col=i%2;
+    ctx.fillStyle='#fff'; ctx.font='18px Georgia';
+    ctx.fillText(n, col===0?w*0.28:w*0.78, 110+row*60);
+    ctx.fillStyle='#FFD166'; ctx.font='bold 18px Georgia';
+    ctx.fillText(p, col===0?w*0.28:w*0.78, 132+row*60);
+  });
+});
+
+const signTex = makeTexture((ctx,w,h)=>{
+  // Neon-style sign
+  const grad=ctx.createLinearGradient(0,0,w,h);
+  grad.addColorStop(0,'#FF6B35'); grad.addColorStop(0.5,'#FFD166'); grad.addColorStop(1,'#FF6B35');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=6; ctx.strokeRect(8,8,w-16,h-16);
+  ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.shadowColor='rgba(255,200,0,0.8)'; ctx.shadowBlur=20;
+  ctx.font='bold 56px Georgia'; ctx.fillText('FRUITY',w/2,h*0.42);
+  ctx.font='bold 56px Georgia'; ctx.fillText('SHAKE',w/2,h*0.72);
+  ctx.shadowBlur=0; ctx.font='24px Georgia'; ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.fillText('🌺 ALOHA HAWAII 🌺',w/2,h*0.9);
+});
+
+const fridgeTex = makeTexture((ctx,w,h)=>{
+  ctx.fillStyle='#e8f4f8'; ctx.fillRect(0,0,w,h);
+  // Door panels
+  ctx.strokeStyle='#aaa'; ctx.lineWidth=3; ctx.strokeRect(10,10,w/2-15,h-20);
+  ctx.strokeRect(w/2+5,10,w/2-15,h-20);
+  // bottles
+  const bcolors=['#FF6B35','#FF8C42','#06D6A0','#FFD166','#118AB2','#EF476F'];
+  bcolors.forEach((c,i)=>{
+    const x=30+(i%2)*(w/2), y=30+Math.floor(i/2)*80;
+    ctx.fillStyle=c; ctx.beginPath(); ctx.roundRect(x,y,w/2-60,60,8); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.fillRect(x+5,y+5,15,50);
+  });
+});
+
+// ============================================================
+// SCENE CONSTRUCTION
+// ============================================================
+const mat = (tex, color=0xffffff, rough=0.8, metal=0.1) =>
+  new THREE.MeshStandardMaterial({map:tex||null, color:tex?0xffffff:color, roughness:rough, metalness:metal});
+
+// ROOM
+const ROOM = {W:24, H:6, D:20};
+
+// Floor
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(ROOM.W, ROOM.D),
+  mat(floorTex, 0x8B5E3C, 0.9, 0.0)
+);
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+
+// Ceiling
+const ceil = new THREE.Mesh(
+  new THREE.PlaneGeometry(ROOM.W, ROOM.D),
+  mat(ceilingTex, 0x87CEEB, 1, 0)
+);
+ceil.rotation.x=Math.PI/2; ceil.position.y=ROOM.H; scene.add(ceil);
+
+// Walls
+function addWall(w,h,rx,ry,rz,x,y,z){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat(wallTex,0xFFF5E1,0.9,0));
+  m.rotation.set(rx,ry,rz); m.position.set(x,y,z); m.receiveShadow=true; scene.add(m); return m;
+}
+addWall(ROOM.W,ROOM.H,0,0,0,0,ROOM.H/2,-ROOM.D/2);        // back
+addWall(ROOM.W,ROOM.H,0,Math.PI,0,0,ROOM.H/2,ROOM.D/2);   // front
+addWall(ROOM.D,ROOM.H,0,Math.PI/2,0,-ROOM.W/2,ROOM.H/2,0);// left
+addWall(ROOM.D,ROOM.H,0,-Math.PI/2,0,ROOM.W/2,ROOM.H/2,0);// right
+
+// ---- COUNTER ----
+function box(w,h,d,x,y,z,mat,cast=true,rec=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat instanceof THREE.Material?mat:new THREE.MeshStandardMaterial({color:mat}));
+  m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=rec; scene.add(m); return m;
+}
+
+// Main counter
+const counterMat = mat(counterTex,0x2C1810,0.6,0.1);
+box(14,1.1,2.5,0,0.55,-4,counterMat);            // main body
+box(14,0.12,2.7,0,1.15,-4,mat(null,0x1a0f08,0.3,0.3)); // top surface
+
+// Counter top glass cover
+box(10,0.4,2.0,0,1.4,-4,new THREE.MeshStandardMaterial({color:0x88ccff,transparent:true,opacity:0.3,roughness:0,metalness:0.1}));
+
+// ---- FRUITS in display ----
+const fruitColors = [0xFF6B35,0xFF1744,0xFFD700,0xFF8F00,0x4CAF50,0x9C27B0,0xFF4081,0x00BCD4];
+const fruitEmojis = ['🥭','🍓','🍍','🍊','🍏','🍇','🍑','🍋'];
+const fruits3d = [];
+
+for(let i=0;i<8;i++){
+  const geo = i<3 ? new THREE.SphereGeometry(0.18,16,16) :
+              i<5 ? new THREE.SphereGeometry(0.22,16,16) :
+              new THREE.SphereGeometry(0.16,12,12);
+  const fmat = new THREE.MeshStandardMaterial({color:fruitColors[i],roughness:0.6,metalness:0.0});
+  const fruit = new THREE.Mesh(geo,fmat);
+  fruit.position.set(-4.5+i*1.2, 1.4,-3.4);
+  fruit.castShadow=true;
+  fruit.userData = {
+    isInteractable:true,
+    name: fruitEmojis[i]+' '+['Mango','Strawberry','Pineapple','Orange','Apple','Grape','Peach','Lemon'][i]+' Shake',
+    desc: 'สมูทตี้สดใหม่ รสชาติหวานอร่อย สไตล์ฮาวาย',
+    price: [79,89,85,75,69,99,85,65][i]
+  };
+  scene.add(fruit);
+  fruits3d.push(fruit);
+}
+
+// ---- BLENDERS on counter ----
+function makeBlender(x,z,color){
+  const g=new THREE.Group();
+  // base
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,0.3,16),new THREE.MeshStandardMaterial({color:0x333,roughness:0.4,metalness:0.6}));
+  base.position.y=0.15; g.add(base);
+  // jar
+  const jar=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.15,0.7,16),new THREE.MeshStandardMaterial({color:color,transparent:true,opacity:0.75,roughness:0,metalness:0.1}));
+  jar.position.y=0.65; g.add(jar);
+  // lid
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.08,16),new THREE.MeshStandardMaterial({color:0x555,roughness:0.3,metalness:0.5}));
+  lid.position.y=1.04; g.add(lid);
+  // liquid inside
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.5,16),new THREE.MeshStandardMaterial({color:color,roughness:0.1,metalness:0,opacity:0.9,transparent:true}));
+  liq.position.y=0.6; g.add(liq);
+  g.position.set(x,1.15,z); g.castShadow=true; g.userData={isBlender:true}; scene.add(g); return g;
+}
+const blenders=[];
+blenders.push(makeBlender(-5,  -3.5, 0xFF6B35));
+blenders.push(makeBlender(-3.3,-3.5, 0xFF1744));
+blenders.push(makeBlender(-1.6,-3.5, 0xFFD700));
+blenders.push(makeBlender( 0.1,-3.5, 0x4CAF50));
+blenders.push(makeBlender( 1.8,-3.5, 0x9C27B0));
+blenders.push(makeBlender( 3.5,-3.5, 0xFF8C42));
+
+// ---- REFRIGERATOR ----
+const fridgeMat = mat(fridgeTex,0xe8f4f8,0.4,0.3);
+box(3.5,5,0.9, -9.5,2.5,-9, fridgeMat);
+box(3.5,0.1,0.95,-9.5,5.05,-9, mat(null,0xddd,0.5,0.4));
+// fridge handle
+box(0.05,1,0.1,-8.0,2.5,-8.55, mat(null,0x888,0.2,0.8));
+box(0.05,1,0.1,-10.8,2.5,-8.55,mat(null,0x888,0.2,0.8));
+
+// ---- SHELVES with products ----
+function addShelf(x,y,z,w){
+  box(w,0.1,0.4,x,y,z,mat(null,0x5D3A1A,0.7,0.1));
+  // bottles on shelf
+  for(let i=0;i<Math.floor(w/0.45);i++){
+    const bx=x-w/2+0.25+i*0.45;
+    const bcol=[0xFF6B35,0xFF1744,0xFFD700,0x4CAF50,0x9C27B0,0x118AB2][i%6];
+    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.5,12),new THREE.MeshStandardMaterial({color:bcol,transparent:true,opacity:0.85,roughness:0.1,metalness:0.1}));
+    bottle.position.set(bx,y+0.3,z); bottle.castShadow=true; scene.add(bottle);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.06,8),new THREE.MeshStandardMaterial({color:0xfff,roughness:0.5}));
+    cap.position.set(bx,y+0.58,z); scene.add(cap);
+  }
+}
+addShelf(-9.5,3.5,-8.56,3.2);
+addShelf( 9.5,2.0,-8.56,3.2);
+addShelf( 9.5,3.5,-8.56,3.2);
+addShelf( 9.5,5.0,-8.56,3.2);
+
+// ---- WALL SIGNS ----
+const signGeo=new THREE.PlaneGeometry(5,3);
+const signMesh=new THREE.Mesh(signGeo,mat(signTex));
+signMesh.position.set(0,3.5,-9.9); scene.add(signMesh);
+
+const menuMesh=new THREE.Mesh(new THREE.PlaneGeometry(6,4),mat(menuBoardTex));
+menuMesh.position.set(-7,3,-9.9); scene.add(menuMesh);
+
+// ---- PHOTO FRAMES (upload targets) ----
+const frameSlots=[];
+function makeFrame(x,y,z,ry,label){
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.8,0.08),new THREE.MeshStandardMaterial({color:0x5D3A1A,roughness:0.7}));
+  frame.position.set(x,y,z); frame.rotation.y=ry; scene.add(frame);
+  // inner canvas
+  const innerTex=makeTexture((ctx,w,h)=>{
+    ctx.fillStyle='#fff3e0'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#FF6B35'; ctx.font='bold 60px Georgia'; ctx.textAlign='center';
+    ctx.fillText('📷',w/2,h/2+20);
+    ctx.font='24px Georgia'; ctx.fillStyle='#888';
+    ctx.fillText(label,w/2,h/2+70);
+  });
+  const inner=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.5),new THREE.MeshStandardMaterial({map:innerTex}));
+  inner.position.set(x, y, z+(ry===0?0.05:0));
+  inner.rotation.y=ry;
+  inner.userData={isFrame:true,slotId:frameSlots.length};
+  scene.add(inner);
+  frameSlots.push({mesh:inner,tex:innerTex});
+  return inner;
+}
+makeFrame( 5,3,-9.9,0,'อัปโหลดรูปของคุณ');
+makeFrame( 9.9,3,-3,  -Math.PI/2,'โปรโมชั่น / เมนู');
+
+// ---- TROPICAL PLANTS ----
+function makePlant(x,z){
+  const g=new THREE.Group();
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.2,0.4,12),new THREE.MeshStandardMaterial({color:0xE07020,roughness:0.8}));
+  pot.position.y=0.2; g.add(pot);
+  const soil=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.05,12),new THREE.MeshStandardMaterial({color:0x3D2000,roughness:1}));
+  soil.position.y=0.42; g.add(soil);
+  // leaves
+  const leafMat=new THREE.MeshStandardMaterial({color:0x2D8B1F,roughness:0.8,side:THREE.DoubleSide});
+  for(let i=0;i<6;i++){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,4),leafMat);
+    const a=i/6*Math.PI*2;
+    leaf.position.set(Math.cos(a)*0.35,0.85+Math.random()*0.3,Math.sin(a)*0.35);
+    leaf.scale.set(0.5,0.3,1.5); leaf.rotation.y=a; g.add(leaf);
+  }
+  // trunk
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.5,8),new THREE.MeshStandardMaterial({color:0x6B4423,roughness:1}));
+  trunk.position.y=0.65; g.add(trunk);
+  g.position.set(x,0,z); g.castShadow=true; scene.add(g);
+}
+makePlant(-10.5,8); makePlant(10.5,8); makePlant(-10.5,-8.5); makePlant(10.5,-8.5);
+makePlant(-10.5,0); makePlant(10.5,0);
+
+// ---- STOOLS ----
+function makeStool(x,z){
+  const g=new THREE.Group();
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.28,0.12,16),new THREE.MeshStandardMaterial({color:0xFF8C42,roughness:0.5}));
+  top.position.y=0.95; g.add(top);
+  for(let i=0;i<3;i++){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.85,8),new THREE.MeshStandardMaterial({color:0x888,roughness:0.2,metalness:0.8}));
+    leg.position.set(Math.cos(i/3*Math.PI*2)*0.2,0.45,Math.sin(i/3*Math.PI*2)*0.2);
+    g.add(leg);
+  }
+  g.position.set(x,0,z); scene.add(g);
+}
+for(let i=0;i<5;i++) makeStool(-3.5+i*1.8,0-2.0);
+
+// ---- TABLES ----
+function makeTable(x,z){
+  const g=new THREE.Group();
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,0.1,16),new THREE.MeshStandardMaterial({color:0x8B4513,roughness:0.6}));
+  top.position.y=0.85; g.add(top);
+  // umbrella
+  const umb=new THREE.Mesh(new THREE.ConeGeometry(0.9,0.4,16),new THREE.MeshStandardMaterial({color:0xFF6B35,roughness:0.8,side:THREE.DoubleSide}));
+  umb.position.y=1.7; g.add(umb);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.2,8),new THREE.MeshStandardMaterial({color:0x888,metalness:0.5}));
+  pole.position.y=1.2; g.add(pole);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.85,8),new THREE.MeshStandardMaterial({color:0x5D3A1A,roughness:0.8}));
+  leg.position.y=0.425; g.add(leg);
+  g.position.set(x,0,z); scene.add(g);
+}
+makeTable(-6,4); makeTable(6,4); makeTable(-6,7); makeTable(6,7);
+
+// ---- CEILING FANS ----
+function makeFan(x,z){
+  const g=new THREE.Group();
+  const hub=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8),new THREE.MeshStandardMaterial({color:0xfff,roughness:0.3,metalness:0.5}));
+  g.add(hub);
+  const bladeMat=new THREE.MeshStandardMaterial({color:0xD2B48C,roughness:0.7});
+  for(let i=0;i<4;i++){
+    const blade=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.05,0.2),bladeMat);
+    blade.position.set(Math.cos(i/4*Math.PI*2)*0.45,0,Math.sin(i/4*Math.PI*2)*0.45);
+    blade.rotation.y=i/4*Math.PI*2; g.add(blade);
+  }
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.4,8),new THREE.MeshStandardMaterial({color:0xaaa,metalness:0.7}));
+  rod.position.y=0.2; g.add(rod);
+  g.position.set(x,ROOM.H-0.1,z); g.userData={isFan:true}; scene.add(g); return g;
+}
+const fans=[makeFan(-5,0),makeFan(5,0),makeFan(0,-5),makeFan(0,5)];
+
+// ---- LIGHTS ----
+const ambientLight=new THREE.AmbientLight(0xFFF5E1,0.6); scene.add(ambientLight);
+
+const sunLight=new THREE.DirectionalLight(0xFFE4B5,1.0);
+sunLight.position.set(5,10,5); sunLight.castShadow=true;
+sunLight.shadow.mapSize.set(2048,2048); scene.add(sunLight);
+
+// Colorful point lights
+function addLight(color,x,y,z,int=2,dist=8){
+  const l=new THREE.PointLight(color,int,dist);
+  l.position.set(x,y,z); l.castShadow=true; scene.add(l); return l;
+}
+const lights=[
+  addLight(0xFF6B35,0,4.5,-4,3,10),  // orange over counter
+  addLight(0x00BFFF,-8,4,0,1.5,8),   // blue left
+  addLight(0xFFD700,8,4,0,1.5,8),    // gold right
+  addLight(0xFF69B4,-5,4,5,1.5,6),   // pink seating
+  addLight(0x00FF7F,5,4,5,1.5,6),    // green seating
+];
+
+// Pendant lights over counter
+for(let i=0;i<4;i++){
+  const px=-4.5+i*3, py=4;
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,1.5,6),new THREE.MeshStandardMaterial({color:0x333}));
+  cord.position.set(px,py+0.75,-4); scene.add(cord);
+  const shade=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.35,12,1,true),new THREE.MeshStandardMaterial({color:0xFF8C42,side:THREE.DoubleSide}));
+  shade.position.set(px,py-0.05,-4); scene.add(shade);
+  addLight(0xFFE0A0,px,py-0.2,-4,2,5);
+}
+
+// ---- OUTDOOR / WINDOW EFFECT (back wall cutout style) ----
+const skyPlane=new THREE.Mesh(new THREE.PlaneGeometry(8,3.5),new THREE.MeshStandardMaterial({
+  color:0x87CEEB,emissive:0x6ab4d4,emissiveIntensity:0.5
+}));
+skyPlane.position.set(6,3.5,-9.8); scene.add(skyPlane);
+
+// Window frame
+const wfMat=new THREE.MeshStandardMaterial({color:0x5D3A1A,roughness:0.7});
+box(8.2,0.15,0.2,6,5.3,-9.9,wfMat,false,false);
+box(8.2,0.15,0.2,6,1.75,-9.9,wfMat,false,false);
+box(0.15,3.6,0.2,2.1,3.5,-9.9,wfMat,false,false);
+box(0.15,3.6,0.2,10,3.5,-9.9,wfMat,false,false);
+box(0.15,3.6,0.2,6.05,3.5,-9.9,wfMat,false,false);
+
+// ---- DECORATION ITEMS ----
+// Smoothie cups on counter
+const cupColors=[0xFF6B35,0xFF1744,0xFFD700,0x4CAF50,0x9C27B0];
+for(let i=0;i<5;i++){
+  const cup=new THREE.Group();
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.08,0.35,12),new THREE.MeshStandardMaterial({color:cupColors[i],transparent:true,opacity:0.85}));
+  c.position.y=0.175; cup.add(c);
+  const straw=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.45,6),new THREE.MeshStandardMaterial({color:0xff1493}));
+  straw.position.set(0.05,0.45,0); cup.add(straw);
+  cup.position.set(2+i*0.7,1.2,-3.4); scene.add(cup);
+}
+
+// ---- UPLOADED IMAGE PANELS ----
+const uploadedTextures=[null,null];
+
+function uploadImage(input, slotId){
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas'); c.width=512; c.height=384;
+      const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,512,384);
+      const tex=new THREE.CanvasTexture(c);
+      frameSlots[slotId].mesh.material.map=tex;
+      frameSlots[slotId].mesh.material.needsUpdate=true;
+      // add preview
+      const prev=document.createElement('img');
+      prev.src=e.target.result; prev.className='preview-img';
+      document.getElementById('previewGrid').appendChild(prev);
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+window.uploadImage=uploadImage;
+
+// ============================================================
+// FIRST PERSON CONTROLS
+// ============================================================
+const keys={};
+let yaw=0, pitch=0, locked=false;
+const velocity=new THREE.Vector3();
+const dir=new THREE.Vector3();
+const SPEED=5, FRICTION=0.85;
+
+document.addEventListener('keydown',e=>keys[e.code]=true);
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+document.getElementById('canvas').addEventListener('click',()=>{
+  if(!locked){
+    document.getElementById('canvas').requestPointerLock();
+  } else {
+    // interaction
+    checkInteraction();
+  }
+});
+
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===document.getElementById('canvas');
+});
+
+document.addEventListener('mousemove',e=>{
+  if(!locked)return;
+  yaw -= e.movementX*0.002;
+  pitch -= e.movementY*0.002;
+  pitch=Math.max(-Math.PI/2.5,Math.min(Math.PI/2.5,pitch));
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.code==='KeyE') checkInteraction();
+  if(e.code==='Escape' && document.getElementById('info-popup').style.display==='flex')
+    closePopup();
+});
+
+// ============================================================
+// INTERACTION
+// ============================================================
+const raycaster=new THREE.Raycaster();
+const interactables=[...fruits3d];
+
+function checkInteraction(){
+  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const hits=raycaster.intersectObjects(scene.children,true);
+  for(const h of hits){
+    if(h.distance>4)break;
+    let obj=h.object;
+    while(obj&&!obj.userData.isInteractable) obj=obj.parent;
+    if(obj&&obj.userData.isInteractable){
+      showPopup(obj.userData);
+      return;
+    }
+  }
+}
+
+function showPopup(data){
+  document.getElementById('popup-title').textContent=data.name;
+  document.getElementById('popup-desc').textContent=data.desc;
+  document.getElementById('popup-price').textContent='฿ '+data.price;
+  document.getElementById('info-popup').style.display='flex';
+  document.exitPointerLock();
+}
+function closePopup(){
+  document.getElementById('info-popup').style.display='none';
+}
+window.closePopup=closePopup;
+
+// ============================================================
+// MINIMAP
+// ============================================================
+const mmCtx=document.getElementById('minimapCanvas').getContext('2d');
+function drawMinimap(){
+  const mw=120,mh=120;
+  mmCtx.fillStyle='rgba(0,20,0,0.9)'; mmCtx.fillRect(0,0,mw,mh);
+  // room
+  const sx=mw/ROOM.W, sy=mh/ROOM.D;
+  mmCtx.strokeStyle='#5a8a6a'; mmCtx.strokeRect(0,0,mw,mh);
+  // counter
+  mmCtx.fillStyle='#5D3A1A'; mmCtx.fillRect(mw/2-7*sx,(mh/2+4*sy),14*sx,2.5*sy);
+  // player
+  const px=(camera.position.x/ROOM.W*mw)+mw/2;
+  const py=(camera.position.z/ROOM.D*mh)+mh/2;
+  mmCtx.fillStyle='#FF6B35';
+  mmCtx.beginPath(); mmCtx.arc(px,py,4,0,Math.PI*2); mmCtx.fill();
+  // direction arrow
+  mmCtx.strokeStyle='#FFD166'; mmCtx.lineWidth=2;
+  mmCtx.beginPath(); mmCtx.moveTo(px,py);
+  mmCtx.lineTo(px+Math.sin(yaw)*12,py+Math.cos(yaw)*12); mmCtx.stroke();
+}
+
+// ============================================================
+// ANIMATION
+// ============================================================
+let t=0;
+const clock=new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta(); t+=dt;
+
+  // Fan rotation
+  fans.forEach((f,i)=>{ f.rotation.y=t*(1+i*0.1); });
+
+  // Fruit bobbing
+  fruits3d.forEach((f,i)=>{
+    f.position.y=1.4+Math.sin(t*1.5+i)*0.04;
+    f.rotation.y=t*0.5+i;
+  });
+
+  // Blender spin
+  blenders.forEach((b,i)=>{ b.children[2]&&(b.children[2].rotation.y=t*(2+i*0.5)); });
+
+  // Light pulsing
+  lights[0].intensity=2.5+Math.sin(t*2)*0.5;
+
+  // Movement
+  if(locked){
+    const speed=SPEED*(keys['ShiftLeft']?1.8:1);
+    dir.set(0,0,0);
+    if(keys['KeyW']||keys['ArrowUp'])    dir.z=-1;
+    if(keys['KeyS']||keys['ArrowDown'])  dir.z= 1;
+    if(keys['KeyA']||keys['ArrowLeft'])  dir.x=-1;
+    if(keys['KeyD']||keys['ArrowRight']) dir.x= 1;
+    if(dir.length()>0) dir.normalize();
+    dir.applyEuler(new THREE.Euler(0,yaw,0));
+    velocity.x+=dir.x*speed*dt;
+    velocity.z+=dir.z*speed*dt;
+    velocity.multiplyScalar(FRICTION);
+    camera.position.x+=velocity.x;
+    camera.position.z+=velocity.z;
+    // Boundary
+    camera.position.x=Math.max(-ROOM.W/2+0.5,Math.min(ROOM.W/2-0.5,camera.position.x));
+    camera.position.z=Math.max(-ROOM.D/2+0.5,Math.min(ROOM.D/2-0.5,camera.position.z));
+    camera.position.y=1.7;
+  }
+
+  // Camera rotation
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+
+  drawMinimap();
+  renderer.render(scene,camera);
+}
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// Hide loading
+setTimeout(()=>{
+  const ld=document.getElementById('loading');
+  ld.style.opacity='0';
+  setTimeout(()=>ld.style.display='none',1000);
+  animate();
+},600);
+</script>
+</body>
+</html>
